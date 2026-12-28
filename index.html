@@ -2022,7 +2022,7 @@ if(NOEFF)L2=plainLevel(L2);G.d=build(L2);G.ev=makeEvents(G.d,!buf);G.buf=buf;G.k
 function readyRun(from){if(G.from0===undefined||G.newLv){G.from0=from;G.newLv=false;G.cpUse=0;}else if(from===G.from0)G.cpUse=0;else G.cpUse=(G.cpUse||0)+1;ensureAudio();stopAudio();G.state='ready';G.readyP=performance.now();G.pivot=from;G.next=from+1;G.startTile=from;const d=G.d;
 G.cnt={P:0,EP:0,LP:0,E:0,L:0,TE:0,TL:0};G.ovlCnt=0;G.avgX=undefined;G.errs=[];G.J=[];G.ticks=[];G.flash={};G.rip=[];G.ovl=0;G.ovlDeath=0;G.ovlPos=null;G.kLast=undefined;G.parts=[];G.pulse=0;G.shk=null;G.cpMsg=undefined;G.lastHit=undefined;G.songStart=d.T[from];G.ctx0=0;
 G.cam={x:d.pos[from][0],y:d.pos[from][1]};G.C=camInit(d,d.T[from]-0.0001,d.pos[from]);partReset(d);G.camZ=G.C.z;G.camR=G.C.r;G.bgc=d.BG[from].slice();G.lastDraw=0;G.dtAcc=0;}
-function startRun(){G.rm=null;return startRun0.apply(this,arguments);}
+function startRun(){G.rm=null;G.lags=[];G.lagH=0;return startRun0.apply(this,arguments);}
 function startRun0(from,keep){ensureAudio();if(!ac)return;if(ac.state!=='running'){G.state='wait';ac.resume().then(()=>{if(G.scr==='play')startRun(from,keep);}).catch(()=>{});return;}
 newBus(!!G.buf&&custPlay());const d=G.d;clkUpdate(true);
 const spb=60/d.BPM[from],ticks=Math.max(1,Math.min(8,Math.round(+d.st.countdownTicks)||4)),begin=d.T[from]-(ticks-1)*spb;
@@ -2067,6 +2067,10 @@ for(const m of r.MOV)for(const dc of d.EMS&&d.EMS.length?d.DECO.concat(d.EMS):d.
 for(const e of evs){if(e.eventType==='ShakeScreen')G.shk={s:e.strength===undefined?100:+e.strength,t0:G.tnow,dur:Math.max(0.05,+e.duration||1)*60/d.BPM[clamp(e.floor|0,0,d.n)]};
 else if(e.eventType==='PlaySound'&&ac)HIT(e.hitsound||'Kick',ac.currentTime+0.005,(e.hitsoundVolume===undefined?100:+e.hitsoundVolume)/100);}}
 function fail(why){if(G.state==='play')condFire('loss',G.next);G.state='fail';G.why=why||'';G.endP=performance.now();if(!why){G.cnt.TL++;addJudge('TL',G.next,null);}stopAudio();record(false);endStats();}
+/* v142: 렉 보호 — 평소보다 훨씬 긴 프레임(순간 멈춤)이 있던 노래 구간을 기억해 두고, 그때 지나간 타일은 못 쳐도 죽지 않게 함. 계속 느리기만 한 화면은 해당 없음(누른 시각으로 판정하므로 칠 수 있음) */
+function lagNote(p0,p,ms){const a=G.fmA||17;G.fmA=a+(Math.min(ms,150)-a)*0.12;if(G.scr!=='play'||G.state!=='play'||document.hidden||!(ms>Math.max(90,a*2.2)))return;const L=G.lags||(G.lags=[]);L.push([songNow(p0)-OFS/1000,songNow(p)-OFS/1000]);if(L.length>6)L.shift();G.lagH=p+90;}
+function lagExc(i){const L=G.lags;if(!L||!L.length)return false;const T=G.d.T[i],e=win(G.pivot).e;for(const q of L)if(T<=q[1]+0.2&&T+e>=q[0])return true;return false;}
+function lagNear(t){const L=G.lags;if(!L)return false;for(const q of L)if(t>=q[0]&&t<=q[1]+0.25)return true;return false;}
 function pressPlay(ts){if(!(ts>0)||ts>performance.now()+1000)ts=performance.now();try{inpFire('press');}catch(e){}
 if(G.state==='wait')return;
 if(G.state==='ready'){startRun(G.cp);return;}
@@ -2074,7 +2078,7 @@ if(G.state==='pause'){if(performance.now()-G.pauseP>250)resumeRun();return;}
 if(G.state==='fail'){if(performance.now()-G.endP>350)startRun(G.cp);return;}
 if(G.state==='clear'){if(performance.now()-G.endP>900){if(G.world&&G.world.k<3&&!G.prac){enterWorld(G.world.i,G.world.k+1);return;}G.cp=G.startTile;startRun(G.startTile);}return;}
 const d=G.d;if(d.FRM&&d.FRM[G.pivot]&&!(AUTO||d.AU[G.pivot])){const t=songNow(ts)-OFS/1000;if(roamOn(d,t)){roamPress(d,t);return;}}if(AUTO||d.AU[G.pivot]||d.AT[G.next]||d.HE[G.next])return;const t=songNow(ts)-OFS/1000;if(t<d.T[G.startTile]-0.05)return;
-if(roamOn(d,t)){roamPress(d,t);return;}/* v62: 판정 범위가 이미 지난 늦은 입력은 맞은 걸로 치지 않고 그 타일을 놓침으로 처리 (v61에서 놓침을 한 프레임 미룬 사이 늦은 입력이 '느림!'으로 들어가던 버그) */while(G.state==='play'&&G.next<=d.n&&!d.AT[G.next]&&!d.HE[G.next]&&t-d.T[G.next]>win(G.pivot).e){G.mpF=undefined;if(NOFAIL){G.cnt.TL++;addJudge('TL',G.next,null);condFire('miss',G.next);advance();}else{fail();return;}}if(G.state!=='play'||G.next>d.n||d.AT[G.next]||d.HE[G.next]||AUTO||d.AU[G.pivot])return;const err=t-d.T[G.next],w=win(G.pivot);if(err<-w.e){G.cnt.TE++;addJudge('TE',G.next,null);condFire('miss',G.next);/* 과부하: 제대로 치기 전에 '빠름!!'을 연속으로 OVL_MAX번 누르면 실패 (실패 방지 땐 경고만) */G.ovl=(G.ovl||0)+1;G.ovlT=G.tnow;if(G.ovl===OVL_MAX&&NOFAIL){G.ovlCnt=(G.ovlCnt||0)+1;/* 과부하는 판정 막대 맨 왼쪽에 보라 눈금 */G.ticks.push({err:NaN,edge:-1,born:G.tnow,k:'OV'});if(G.ticks.length>30)G.ticks.shift();addJudge('OV',G.next,null);}if(G.ovl>=OVL_MAX&&!NOFAIL){G.cnt.TE--;G.ovlDeath=performance.now();G.ovlPos=null;G.shk={s:160,t0:G.tnow,dur:0.4};fail('과부하!');}return;}doHit(err);}
+if(roamOn(d,t)){roamPress(d,t);return;}/* v62: 판정 범위가 이미 지난 늦은 입력은 맞은 걸로 치지 않고 그 타일을 놓침으로 처리 (v61에서 놓침을 한 프레임 미룬 사이 늦은 입력이 '느림!'으로 들어가던 버그) */while(G.state==='play'&&G.next<=d.n&&!d.AT[G.next]&&!d.HE[G.next]&&t-d.T[G.next]>win(G.pivot).e){G.mpF=undefined;if(NOFAIL||lagExc(G.next)){G.cnt.TL++;addJudge('TL',G.next,null);condFire('miss',G.next);advance();}else{fail();return;}}if(G.state!=='play'||G.next>d.n||d.AT[G.next]||d.HE[G.next]||AUTO||d.AU[G.pivot])return;const err=t-d.T[G.next],w=win(G.pivot);if(err<-w.e){if(lagNear(t))return;G.cnt.TE++;addJudge('TE',G.next,null);condFire('miss',G.next);/* 과부하: 제대로 치기 전에 '빠름!!'을 연속으로 OVL_MAX번 누르면 실패 (실패 방지 땐 경고만) */G.ovl=(G.ovl||0)+1;G.ovlT=G.tnow;if(G.ovl===OVL_MAX&&NOFAIL){G.ovlCnt=(G.ovlCnt||0)+1;/* 과부하는 판정 막대 맨 왼쪽에 보라 눈금 */G.ticks.push({err:NaN,edge:-1,born:G.tnow,k:'OV'});if(G.ticks.length>30)G.ticks.shift();addJudge('OV',G.next,null);}if(G.ovl>=OVL_MAX&&!NOFAIL){G.cnt.TE--;G.ovlDeath=performance.now();G.ovlPos=null;G.shk={s:160,t0:G.tnow,dur:0.4};fail('과부하!');}return;}doHit(err);}
 /* ───── 자유 이동 (FreeRoam): 칸 안에서 도는 행성이 이웃 칸을 가리킬 때 눌러 옮겨 감. 끝나기 outTime 박 전부터 원래 길로 돌아옴 ───── */
 function roamGet(d,t){const i=G.pivot,R=d.FRM&&d.FRM[i];if(!R||i>=d.n||t<d.T[i]||t>d.T[i+1])return null;const spb=60/d.BPM[i],base=d.pos[i];
 if(!G.rm||G.rm.i!==i){const sx=clamp(Math.round(-R.ox),0,R.w-1),sy=clamp(Math.round(-R.oy),0,R.h-1);G.rm={i,c:[sx,sy],ao:0,par:0,hop:-1,ret:null,fl:false,at:0,dead:false};}
@@ -2195,7 +2199,7 @@ if(G.state==='play'){while(G.state==='play'&&G.next<=d.n&&d.AT[G.next]&&t>=d.T[G
 while(G.state==='play'&&G.next<=d.n&&d.HE[G.next]&&(AUTO||d.AU[G.pivot])&&t>=d.T[G.next])doHit(0);
 if(G.state==='play'&&G.next<=d.n&&d.HE[G.next]&&!(AUTO||d.AU[G.pivot])&&tj-d.T[G.next]>win(G.pivot).e)doHit(win(G.pivot).e);
 while(G.state==='play'&&G.next<=d.n&&!d.AT[G.next]&&(AUTO||d.AU[G.pivot])&&t>=d.T[G.next])doHit(0);
-/* v61: 렉 때 입력 보호 — 놓침(늦음) 판정을 바로 내리지 않고 한 프레임 기다림. 그동안 밀려 있던 키 입력이 먼저 처리되고, 판정은 키를 누른 실제 시각(e.timeStamp)으로 함 */{const mc=()=>G.state==='play'&&G.next<=d.n&&!d.AT[G.next]&&!(AUTO||d.AU[G.pivot])&&tj-d.T[G.next]>win(G.pivot).e;G.fno=(G.fno||0)+1;if(mc()){if(G.mpF===undefined)G.mpF=G.fno;if(G.fno>G.mpF){while(mc()){if(NOFAIL){G.cnt.TL++;addJudge('TL',G.next,null);condFire('miss',G.next);advance();}else fail();}G.mpF=undefined;}}else G.mpF=undefined;}}
+/* v61: 렉 때 입력 보호 — 놓침(늦음) 판정을 바로 내리지 않고 한 프레임 기다림. 그동안 밀려 있던 키 입력이 먼저 처리되고, 판정은 키를 누른 실제 시각(e.timeStamp)으로 함 */{const mc=()=>G.state==='play'&&G.next<=d.n&&!d.AT[G.next]&&!(AUTO||d.AU[G.pivot])&&tj-d.T[G.next]>win(G.pivot).e;G.fno=(G.fno||0)+1;if(mc()){if(G.mpF===undefined)G.mpF=G.fno;if(G.fno>G.mpF&&!(p<G.lagH)){while(mc()){if(NOFAIL||lagExc(G.next)){G.cnt.TL++;addJudge('TL',G.next,null);condFire('miss',G.next);advance();}else fail();}G.mpF=undefined;}}else G.mpF=undefined;}}
 const nx=Math.min(G.next,d.n),fr=G.pivot<d.n?clamp((t-d.T[G.pivot])/Math.max(0.05,d.T[G.pivot+1]-d.T[G.pivot]),0,1)*0.5:0,P0=roamPos(d,t)||pivW(d,G.pivot,t),P1=tileW(d,(()=>{/* v69: 다음 타일이 미드스핀 끝(곧바로 되돌아옴)이면 그 너머 타일을 봄 — 앞으로 갔다 되돌아오며 카메라가 멈칫하던 문제 */let j=nx;while(j<d.n&&d.MS&&d.MS[j+1])j++;return j;})(),t),tp=[P0[0]+(P1[0]-P0[0])*fr,P0[1]+(P1[1]-P0[1])*fr];
 /* v126: 화면이 느릴 때(30fps 아래)는 그 사이를 60fps처럼 잘게 나눠 따라감 — 렉이 걸리면 카메라가 행성에 뒤처지던 문제 *//* v134: 원작 영상 6개 실측 — 타일을 밟는 순간의 카메라 자리에서 그 타일까지 2박에 걸쳐 일정한 속도로 (다음 타일을 밟으면 그 자리에서 다시 시작) */if(custPlay()){let c=G.cfl;const D2=i=>Math.max(0.001,120/((d.BPM&&d.BPM[Math.min(i,d.n)])||120)),at=(q,tt,g)=>{const k=clamp((tt-c.t0)/c.dur,0,1);return[c.x+(g[0]-c.x)*k,c.y+(g[1]-c.y)*k];};if(!c||c.C!==G.C||c.i>G.pivot)c=G.cfl={C:G.C,i:G.pivot,x:G.cam.x,y:G.cam.y,t0:t,lt:t,dur:D2(G.pivot)};/* 한 프레임에 타일을 여러 개 지나도(렉·아주 빠른 구간) 타일마다 제 시각으로 이어서 계산 */while(c.i<G.pivot){const j=c.i+1,tj2=clamp(d.T[j],c.lt,Math.max(c.lt,t)),p=at(c,tj2,pivW(d,c.i,tj2));c.x=p[0];c.y=p[1];c.t0=c.lt=tj2;c.i=j;c.dur=D2(j);}c.lt=Math.max(c.lt,t);const p=at(c,t,P0);G.cam.x=p[0];G.cam.y=p[1];}else{const q=G.tpL,nS=dt>0.034&&q&&q.d===d&&Math.abs(t-q.t-dt)<0.12?Math.min(40,Math.ceil(dt*60)):1,k=1-Math.exp(-dt/nS*6);for(let j=1;j<=nS;j++){const f=j/nS,ax=nS>1?q.p[0]+(tp[0]-q.p[0])*f:tp[0],ay=nS>1?q.p[1]+(tp[1]-q.p[1])*f:tp[1];G.cam.x+=(ax-G.cam.x)*k;G.cam.y+=(ay-G.cam.y)*k;}G.tpL={d,t,p:tp};}
 const CS=camStep(G.C,d,t,[G.cam.x,G.cam.y]);G.camZ=CS.z;G.camR=CS.r;
@@ -2851,8 +2855,9 @@ function ICON(n){return'<svg viewBox="0 0 24 24" fill="'+(n==='play'?'currentCol
 document.querySelectorAll('i[data-i]').forEach(el=>{el.outerHTML=ICON(el.dataset.i);});
 
 /* ───── 버전 ───── */
-const APP_VERSION='v141',APP_DATE='2026-12-27';
+const APP_VERSION='v142',APP_DATE='2026-12-27';
 const CHANGELOG=[
+['v142','2026-12-28','렉 보호: 화면이 순간 멈춰서 못 친 타일은 죽지 않고 놓침으로 넘어감. 멈춘 동안 누른 키는 누른 시각 그대로 판정하고 더 오래 기다려 줌. 렉 직후의 헛누름은 과부하로 세지 않음'],
 ['v141','2026-12-28','행성 크기를 전처럼 타일 폭의 75%로 줄임 (플레이와 에디터)'],
 ['v140','2026-12-28','타일 폭을 원작 사진·영상에 맞춰 0.52 → 0.55배로 (30도 동타의 끝과 두께가 사진과 같아짐). 아이콘·골인 지점도 같은 비율로'],
 ['v139','2026-12-28','렉 줄이기: 아이콘 테두리 빛을 한 번만 그려 다시 쓰고, 타일 그림자와 밟은 타일의 흰빛을 더 가볍게 그림 (보이는 모습은 같음)'],
@@ -3204,7 +3209,7 @@ kvBuild();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>
 /* 그리기 오류를 삼키지 않고 기록: 화면 왼쪽 아래에 5초 동안 표시 */
 let DRAWERR=null,TIPFAIL=false;function drawErr(e){if(X.__fm)TIPFAIL=true;const m=String(e&&(e.message||e)).slice(0,120);if(!DRAWERR||DRAWERR.m!==m)console.error(e);DRAWERR={m,t:performance.now(),where:String(e&&e.stack||'').split('\n')[1]||''};}
 function showErr(){if(!DRAWERR||performance.now()-DRAWERR.t>5000)return;X.setTransform(dpr,0,0,dpr,0,0);X.globalAlpha=1;X.globalCompositeOperation='source-over';X.font='11px '+FM;X.textAlign='left';X.textBaseline='alphabetic';const tx='그리기 오류: '+DRAWERR.m+' '+DRAWERR.where.trim().slice(0,70);const w=Math.min(W-16,X.measureText(tx).width+12);X.fillStyle='rgba(0,0,0,0.75)';X.fillRect(8,H-150,w,18);X.fillStyle='#ff8080';X.fillText(tx,14,H-137);}
-function frame(){const p=performance.now(),fms=p-lastP,dt=Math.min(0.05,(p-lastP)/1000);lastP=p;kvTick();perfTick(fms);if(ac)clkUpdate(false);schedule();
+function frame(){const p=performance.now(),p0=lastP,fms=p-lastP,dt=Math.min(0.05,(p-lastP)/1000);lastP=p;kvTick();perfTick(fms);if(ac)clkUpdate(false);lagNote(p0,p,fms);schedule();
 try{qUpdate(p/1000);}catch(e){}
 try{if(G.scr==='hub')drawHub(p,dt);else if(G.scr==='play'){G.dtAcc=(G.dtAcc||0)+Math.min(0.5,fms/1000);const fr=G.d&&G.d.FR&&G.d.FR.length&&G.state==='play'?lastAt(G.d.FR,G.tnow):null;if(!(fr&&fr.fps>0&&p-(G.lastDraw||0)<1000/fr.fps-2)){G.lastDraw=p;stepPlay(p,Math.min(0.5,G.dtAcc));G.dtAcc=0;}}else drawEditor(p,dt);}catch(err){drawErr(err);}try{showErr();}catch(e){}
 requestAnimationFrame(frame);}

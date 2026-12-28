@@ -1,5 +1,5 @@
 /* 쌍성 궤도 설치용: 인터넷이 있으면 새 버전을 받고, 없으면 저장해 둔 게임을 엶 */
-const CACHE='twin-orbit-v141-4c09eb89',FONT='twin-orbit-font';
+const CACHE='twin-orbit-v142-ebd8d9fe',FONT='twin-orbit-font';
 const FILES=['./','./index.html','./manifest.webmanifest','./jszip.min.js','./ogg-vorbis-decoder.min.js','./icon-192.png','./icon-512.png','./icon-maskable-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('twin-orbit-')&&n!==CACHE&&n!==FONT).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
