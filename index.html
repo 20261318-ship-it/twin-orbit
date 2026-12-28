@@ -2208,7 +2208,7 @@ const INV=!!(d.DECO&&d.DECO.some(q=>q.blend==='Difference'&&q.depth>=0&&q.depth<
 
 
 const s=V.s,pv=P0,[px,py]=w2s(V,pv),RR=d.RAD?d.RAD[G.pivot]:1;let shr=1;if(G.state==='clear')shr=clamp(1-(t-G.endT)/0.7,0,1);
-const PCOLS=[PFIRE,PICE,PFIRE===PICE?'#2ae65a':(PFIRE!=='#2ae65a'&&PICE!=='#2ae65a'?'#2ae65a':'#ffd92a')],pci=d.PC?d.PC[G.pivot]:G.pivot%2,npl=d.NP?d.NP[G.pivot]:2,pcol=PCOLS[(G.rm&&G.rm.i===G.pivot&&G.rm.par&&npl===2)?(pci+1)%npl:pci],mcol=PCOLS[(G.rm&&G.rm.i===G.pivot&&G.rm.par&&npl===2)?pci:(pci+1)%npl],tcol=PCOLS[(pci+2)%npl],swp=G.rm&&G.rm.i===G.pivot&&G.rm.par&&npl===2,pIx=swp?(pci+1)%npl:pci,mIx=swp?pci:(pci+1)%npl,tIx=(pci+2)%npl,PSc=k=>{const v=plScale(d,t,k);const z=v===null?d.PS[G.pivot]:v;return s*0.235*(NOEFF?clamp(z,60,160):z)/100*shr;},pr=PSc(pIx),mr=PSc(mIx);
+const PCOLS=[PFIRE,PICE,PFIRE===PICE?'#2ae65a':(PFIRE!=='#2ae65a'&&PICE!=='#2ae65a'?'#2ae65a':'#ffd92a')],pci=d.PC?d.PC[G.pivot]:G.pivot%2,npl=d.NP?d.NP[G.pivot]:2,pcol=PCOLS[(G.rm&&G.rm.i===G.pivot&&G.rm.par&&npl===2)?(pci+1)%npl:pci],mcol=PCOLS[(G.rm&&G.rm.i===G.pivot&&G.rm.par&&npl===2)?pci:(pci+1)%npl],tcol=PCOLS[(pci+2)%npl],swp=G.rm&&G.rm.i===G.pivot&&G.rm.par&&npl===2,pIx=swp?(pci+1)%npl:pci,mIx=swp?pci:(pci+1)%npl,tIx=(pci+2)%npl,PSc=k=>{const v=plScale(d,t,k);const z=v===null?d.PS[G.pivot]:v;return s*0.206*(NOEFF?clamp(z,60,160):z)/100*shr;},pr=PSc(pIx),mr=PSc(mIx);
 /* v130: 점선 궤도 — 행성에서 부드럽게 퍼져 나옴. 빠르기는 BPM과 상관없이 일정(0.3초)해서, 다음 타일로 금방 넘어가면 다 나오기 전에 사라짐 */{const ORB=0.3,OUT=0.14,ez=f=>1-Math.pow(1-f,3),sm=f=>f*f*(3-2*f),al=clamp(pr/(s*0.1),0,1),ra=t-(G.lastHit===undefined?-1e9:G.lastHit),f=G.state==='ready'?1:clamp(ra/ORB,0,1);let q=G.orb;if(!q||q.d!==d||q.t>t+0.05)q=G.orb={d,i:G.pivot,o:null};if(q.i!==G.pivot){q.o=q.f>0.12?{p:q.p,R:q.R,c:q.c,a:q.a,t}:null;q.i=G.pivot;}
 if(q.o){const g=(t-q.o.t)/OUT;if(g>=1||g<0)q.o=null;else{const [ox2,oy2]=w2s(V,q.o.p);orbRing(ox2,oy2,s*q.o.R,q.o.c,q.o.a*(1-g));}}
 q.f=f;q.t=t;q.p=pv;q.R=RR*shr*(0.2+0.8*ez(f));q.c=pcol;q.a=al*sm(f);if(q.a>0.01)orbRing(px,py,s*q.R,pcol,q.a);}
@@ -2793,7 +2793,7 @@ E.ox=edOX();const V={x:E.cam.x,y:E.cam.y,s:E.cam.s,ox:E.ox},tF=d.T[E.sel];const 
 drawLevelBack(V,t,tF,d,E.sel,E.assets,[V.x,V.y],d.pos[E.sel],d.BG[E.sel],null,0);
 X.strokeStyle='rgba(255,255,255,0.05)';X.lineWidth=1;const s=V.s,gx=mod(W/2+E.ox-V.x*s,s),gy=mod(H/2+V.y*s,s);X.beginPath();for(let x=gx;x<W;x+=s){X.moveTo(x,0);X.lineTo(x,H);}for(let y=gy;y<H;y+=s){X.moveTo(0,y);X.lineTo(W,y);}X.stroke();
 const [lo,hi]=rng();drawTrack(V,d,{t,tf:d.T[E.sel],editor:true,lo,hi,sel:E.sel,pop:E.pop});drawDecos(V,d,tF,true,E.assets,[V.x,V.y],d.pos[E.sel]);
-const [px,py]=w2s(V,d.pos[0]),pr=s*0.235*d.PS[0]/100,an=rad(180-t*90);planet(px,py,PFIRE,pr);planet(px+Math.cos(an)*s,py-Math.sin(an)*s,PICE,pr);
+const [px,py]=w2s(V,d.pos[0]),pr=s*0.206*d.PS[0]/100,an=rad(180-t*90);planet(px,py,PFIRE,pr);planet(px+Math.cos(an)*s,py-Math.sin(an)*s,PICE,pr);
 E.hits=DECO_ED.hits;DECO_ED=null;
 if(E.dsel>=0)for(const h of E.hits)if(h.ai===E.dsel){X.save();X.strokeStyle='#38c8ff';X.lineWidth=2;X.setLineDash([6,4]);X.strokeRect(h.x-h.w/2-4,h.y-h.h/2-4,h.w+8,h.h+8);X.setLineDash([]);X.fillStyle='#38c8ff';for(const [cx,cy] of [[-1,-1],[1,-1],[-1,1],[1,1]])X.fillRect(h.x+cx*(h.w/2+4)-3,h.y+cy*(h.h/2+4)-3,6,6);X.restore();}}
 
@@ -2851,8 +2851,9 @@ function ICON(n){return'<svg viewBox="0 0 24 24" fill="'+(n==='play'?'currentCol
 document.querySelectorAll('i[data-i]').forEach(el=>{el.outerHTML=ICON(el.dataset.i);});
 
 /* ───── 버전 ───── */
-const APP_VERSION='v140',APP_DATE='2026-12-27';
+const APP_VERSION='v141',APP_DATE='2026-12-27';
 const CHANGELOG=[
+['v141','2026-12-28','행성 크기를 전처럼 타일 폭의 75%로 줄임 (플레이와 에디터)'],
 ['v140','2026-12-28','타일 폭을 원작 사진·영상에 맞춰 0.52 → 0.55배로 (30도 동타의 끝과 두께가 사진과 같아짐). 아이콘·골인 지점도 같은 비율로'],
 ['v139','2026-12-28','렉 줄이기: 아이콘 테두리 빛을 한 번만 그려 다시 쓰고, 타일 그림자와 밟은 타일의 흰빛을 더 가볍게 그림 (보이는 모습은 같음)'],
 ['v138','2026-12-27','원작 영상에 더 가깝게: 장식 시차·피벗 위치, 빛 번짐, 반복 무늬, Sizzle 타격음, 타일이 나타나고 사라지는 속도, 탄성(Elastic) 움직임의 폭'],
